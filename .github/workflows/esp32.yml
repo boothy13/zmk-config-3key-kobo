@@ -1,0 +1,32 @@
+name: Build ESP32 page turner
+on:
+  push:
+    paths: ["esp32-page-turner/**", ".github/workflows/esp32.yml"]
+  pull_request:
+    paths: ["esp32-page-turner/**", ".github/workflows/esp32.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('esp32-page-turner/platformio.ini') }}
+      - name: Install PlatformIO
+        run: pip install platformio==6.2.0
+      - name: Build
+        working-directory: esp32-page-turner
+        run: pio run
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: esp32-page-turner-firmware
+          path: |
+            esp32-page-turner/.pio/build/xiao_esp32c3/page-turner-xiao-esp32c3-merged.bin
+            esp32-page-turner/.pio/build/xiao_esp32c3/firmware.bin

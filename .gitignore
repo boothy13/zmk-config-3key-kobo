@@ -1,2 +1,5 @@
 
 .zmk/
+
+# PlatformIO build output
+esp32-page-turner/.pio/

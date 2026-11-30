@@ -3,6 +3,22 @@
 Symptom: the board pairs and works on Android and on a PC, but the Kobo Clara
 Colour doesn't register it.
 
+## Outcome (30 Nov 2026): solved by replacing the controller
+
+The Kobo's MediaTek Bluetooth chip never received the nice!nano clone's radio
+packets (evidence below). The clone was replaced with a **Seeed Studio XIAO
+ESP32-C3** running the custom firmware in `esp32-page-turner/`. The Kobo
+discovers it as "Page Turner", pairs, and turns pages. Confirmed working:
+keys, deep sleep and wake.
+
+Final wiring: left key on D1 (previous page), middle key on D2 (next page),
+right key on D4 (next page). D3 was abandoned during soldering. D4 is GPIO6,
+which can't wake the ESP32-C3 from deep sleep, so only the left and middle
+keys wake it.
+
+Everything below is the investigation that led there. The ZMK config for the
+original nRF52840 board is kept for reference.
+
 ## Current approach (Claude)
 
 Back to **stock upstream ZMK v0.3** plus one small patch, applied during the CI
@@ -44,6 +60,74 @@ What changed and why:
    stays on the first profile.
 4. On the Kobo, open Settings → Bluetooth, scan, and pick **Page Turner**.
 5. The keys send Left / Enter / Right. Kobo turns pages on arrow keys.
+
+## Findings from the Kobo itself (kobo-bt-dump, 22 Nov 2026)
+
+- Kobo software 4.46.23852. Bluetooth runs on Kobo's MediaTek service
+  (`com.kobo.mtk.bluedroid`), not BlueZ.
+- Nickel scans with `Transport=auto, RSSI=-90`. The service picks up about
+  20 nearby devices, both classic Bluetooth and Low Energy (LE). That includes
+  LE devices with random static addresses (`C3:`, `D4:`, `D8:`).
+- **The 3-key board (C8:ED:3A:21:78:D3) never shows up, not even in the raw
+  results.** We checked this while nRF Connect on a phone showed it
+  advertising.
+- The Xbox controller, which the Kobo *does* list, is classic Bluetooth.
+  It has Class 0x508 (peripheral/gamepad) and Icon "input-gaming".
+  Every LE device comes through as Class 0x1F00 (uncategorised) with
+  Appearance 0. Nickel's list was empty while only those devices were found,
+  so Nickel probably also filters on class or icon. That will matter once the
+  board is actually received.
+- ZMK v0.3 **hardcodes** the advertised appearance (0x03C1, keyboard).
+  So none of the earlier `CONFIG_BT_DEVICE_APPEARANCE` changes ever reached
+  the radio.
+
+### Discovery experiments
+`zmk-patches/0002-ble-configurable-advertising-data.patch` makes each part of
+the advertisement optional. `build.yaml` builds one test firmware per change:
+
+| Firmware | Advertisement |
+|---|---|
+| `mini_keyboard_with_studio` | appearance + flags + HID/Battery UUIDs + name (stock) |
+| `kobo_test_A_bare_name_only` | flags + name only |
+| `kobo_test_B_no_appearance` | flags + UUIDs + name |
+| `kobo_test_C_no_service_uuids` | appearance + flags + name |
+| `kobo_test_D_name_in_scan_response` | stock, but the name is in the scan response |
+| `kobo_test_E_new_address` | stock, with a different identity address, F2:4B:1E:7A:33:C5 (`0003` patch; flash settings_reset first) |
+| `kobo_test_F_max_tx_power` | stock, with +8 dBm transmit power |
+
+Result of test A: still not seen by the Kobo, so the advertisement contents
+are not the (only) cause. Tests E and F check the address and signal strength
+next.
+
+Results:
+- A phone (Pixel 9 Pro running the nRF Connect advertiser) sent a minimal
+  connectable advertisement with HID 0x1812. The Kobo **received it, gave it
+  Class 0x500 and listed it in Settings > Bluetooth**. So Nickel will show an
+  LE HID device.
+- Test E (new address F2:4B:1E:7A:33:C5, confirmed with nRF Connect): still
+  not received.
+- Signal strength measured by a phone next to the Kobo: Page Turner -44 dBm;
+  HLITE2 -95 and HPUMP -94, both of which the Kobo *does* receive. TX power is
+  not the problem, so test F was skipped.
+
+### HCI snoop log from the Kobo (kobo-bt-dump/btsnoop.sh)
+- The log covers 85 s of discovery: 1092 LE advertising reports from 27
+  different advertisers, including legacy ADV_IND/SCAN_RSP, public and random
+  addresses, and devices much weaker than the board.
+- **Not one packet from the board.** Neither address appears anywhere in the
+  raw log, and neither does the name, even though the board was advertising
+  the whole time.
+- How the Kobo scans: LE Extended Scan, 1M PHY, active, interval = window =
+  5 s, no duplicate filtering. It runs alongside BR/EDR inquiry, about 11 s on,
+  then ~4 s off.
+
+**Conclusion:** the Kobo's MediaTek Bluetooth chip never decodes this board's
+radio packets, though phones and PCs do. Nothing in the advertisement, the
+address or the transmit power changes that. So the cause is in the radio
+signal itself. The prime suspect is the clone ("nice!nano clone")
+board's RF: carrier frequency accuracy from its 32 MHz crystal, or its
+RF matching. The nRF52840 has no firmware trim for the 32 MHz crystal, so a
+board-firmware fix is unlikely.
 
 ## What Copilot tried before (all unsuccessful)
 
