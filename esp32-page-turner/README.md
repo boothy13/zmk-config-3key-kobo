@@ -9,16 +9,17 @@ software instead. It shows up as a Bluetooth keyboard called **Page Turner**.
 |---|---|---|
 | Left | D1 (GPIO3) | Left arrow: previous page |
 | Middle | D2 (GPIO4) | Right arrow: next page (second button) |
-| Right | D3 (GPIO5) | Right arrow: next page |
+| Right | D4 (GPIO6) | Right arrow: next page (does not wake it from sleep) |
 
 - **Hold all three keys for 2 s:** forget all paired devices.
-- **After 10 minutes with no key press:** deep sleep. Any key wakes it, and
-  that press is sent once the Kobo reconnects (about 1–2 s).
+- **After 10 minutes with no key press:** deep sleep. The left or middle key
+  wakes it, and that press is sent once the Kobo reconnects (about 1–2 s).
+  The right key (D4) can't wake the ESP32-C3, which only wakes on GPIO0–5.
 - To change what a key sends or the sleep time, edit the settings at the top
   of `src/main.cpp`.
 
 ## Wiring
-- Each key switch: one leg to its pin (D1, D2 or D3), the other leg to **GND**.
+- Each key switch: one leg to its pin (D1, D2 or D4), the other leg to **GND**.
 - Battery: **+** through the slide switch to the **BAT+** pad on the back of
   the board, and **−** to **BAT−**. The board charges the battery over USB-C.
 

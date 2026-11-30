@@ -4,7 +4,9 @@
 // called "Page Turner" and sends arrow keys, which Kobo uses to turn pages.
 //
 // Wiring: one leg of each key switch to a pin below, the other leg to GND.
-//   D1 (GPIO3) = left key, D2 (GPIO4) = middle key, D3 (GPIO5) = right key
+//   D1 (GPIO3) = left key, D2 (GPIO4) = middle key, D4 (GPIO6) = right key
+//   (Only GPIO0-5 can wake the ESP32-C3 from deep sleep, so the right key on
+//   D4 does not wake it; press the left or middle key to wake it.)
 // Battery: + through the slide switch to BAT+, - to BAT- (pads on the back).
 //
 // Behaviour
@@ -32,7 +34,7 @@ struct Key {
 static const Key KEYS[] = {
     {3, 0x50}, // D1: left key   -> Left arrow (previous page)
     {4, 0x4F}, // D2: middle key -> Right arrow (next page, second button)
-    {5, 0x4F}, // D3: right key  -> Right arrow (next page)
+    {6, 0x4F}, // D4: right key  -> Right arrow (next page). Cannot wake from sleep.
 };
 
 static const uint32_t IDLE_SLEEP_MS = 10UL * 60UL * 1000UL; // 10 minutes
@@ -144,7 +146,9 @@ static void goToSleep() {
         cfg.pull_up_en = GPIO_PULLUP_ENABLE;
         cfg.pull_down_en = GPIO_PULLDOWN_DISABLE;
         gpio_config(&cfg);
-        mask |= 1ULL << KEYS[i].pin;
+        // Only GPIO0-5 can wake the ESP32-C3 from deep sleep; adding any other
+        // pin would make the whole wake-up setup fail.
+        if (KEYS[i].pin <= 5) mask |= 1ULL << KEYS[i].pin;
     }
     esp_deep_sleep_enable_gpio_wakeup(mask, ESP_GPIO_WAKEUP_GPIO_LOW);
     esp_deep_sleep_start();
