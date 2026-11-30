@@ -3,6 +3,22 @@
 Symptom: the board pairs and works on Android and on a PC, but the Kobo Clara
 Colour doesn't register it.
 
+## Outcome (30 Nov 2026): solved by replacing the controller
+
+The Kobo's MediaTek Bluetooth chip never received the nice!nano clone's radio
+packets (evidence below). The clone was replaced with a **Seeed Studio XIAO
+ESP32-C3** running the custom firmware in `esp32-page-turner/`. The Kobo
+discovers it as "Page Turner", pairs, and turns pages. Confirmed working:
+keys, deep sleep and wake.
+
+Final wiring: left key on D1 (previous page), middle key on D2 (next page),
+right key on D4 (next page). D3 was abandoned during soldering. D4 is GPIO6,
+which can't wake the ESP32-C3 from deep sleep, so only the left and middle
+keys wake it.
+
+Everything below is the investigation that led there. The ZMK config for the
+original nRF52840 board is kept for reference.
+
 ## Current approach (Claude)
 
 Back to **stock upstream ZMK v0.3** plus one small patch, applied during the CI
