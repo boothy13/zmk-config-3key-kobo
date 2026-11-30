@@ -8,7 +8,7 @@ software instead. It shows up as a Bluetooth keyboard called **Page Turner**.
 | Key | Pin | Sends |
 |---|---|---|
 | Left | D1 (GPIO3) | Left arrow: previous page |
-| Middle | D2 (GPIO4) | Enter |
+| Middle | D2 (GPIO4) | Right arrow: next page (second button) |
 | Right | D3 (GPIO5) | Right arrow: next page |
 
 - **Hold all three keys for 2 s:** forget all paired devices.

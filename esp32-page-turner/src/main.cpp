@@ -31,7 +31,7 @@ struct Key {
 };
 static const Key KEYS[] = {
     {3, 0x50}, // D1: left key   -> Left arrow (previous page)
-    {4, 0x28}, // D2: middle key -> Enter
+    {4, 0x4F}, // D2: middle key -> Right arrow (next page, second button)
     {5, 0x4F}, // D3: right key  -> Right arrow (next page)
 };
 
