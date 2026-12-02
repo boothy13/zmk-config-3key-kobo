@@ -40,6 +40,12 @@ static const Key KEYS[] = {
 static const uint32_t IDLE_SLEEP_MS = 10UL * 60UL * 1000UL; // 10 minutes
 static const uint32_t CLEAR_BONDS_HOLD_MS = 2000;
 static const uint32_t WAKE_KEY_TIMEOUT_MS = 10000; // give up resending after this
+
+// Power/heat: Bluetooth needs at least 80 MHz; 160 MHz is the default.
+static const uint32_t CPU_MHZ = 80;
+// Radio transmit power. 0 dBm easily reaches an e-reader a metre away.
+// Raise to ESP_PWR_LVL_P3 / P6 / P9 if the connection is unreliable.
+static const esp_power_level_t TX_POWER = ESP_PWR_LVL_N0;
 // -----------------------------------------------------------------------------
 
 static const size_t NUM_KEYS = sizeof(KEYS) / sizeof(KEYS[0]);
@@ -165,6 +171,7 @@ static void clearBonds() {
 }
 
 void setup() {
+    setCpuFrequencyMhz(CPU_MHZ); // less heat and battery drain
     Serial.begin(115200);
 
     for (size_t i = 0; i < NUM_KEYS; i++) {
@@ -189,6 +196,8 @@ void setup() {
     }
 
     NimBLEDevice::init(DEVICE_NAME);
+    NimBLEDevice::setPower(TX_POWER, ESP_BLE_PWR_TYPE_DEFAULT);
+    NimBLEDevice::setPower(TX_POWER, ESP_BLE_PWR_TYPE_ADV);
     // Bond, no MITM, no Secure Connections requirement: "Just Works" pairing,
     // which is the most widely compatible.
     NimBLEDevice::setSecurityAuth(true, false, false);
